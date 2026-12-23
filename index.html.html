@@ -1,0 +1,823 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Christmas ToDo List</title>
+
+  <style>
+    /* =========================
+       CSS：ページ全体のデザイン
+    ========================= */
+
+    body {
+      font-family: sans-serif;
+      line-height: 1.8;
+      margin: 0;
+      min-height: 100vh;
+      background-color: #f7f4eb;
+      background-image: radial-gradient(#ffffff 1px, transparent 1px);
+      background-size: 25px 25px;
+      color: #333333;
+      padding: 30px 15px;
+      box-sizing: border-box;
+      overflow-x: hidden;
+    }
+
+    /* 雪を表示する背景レイヤー */
+
+    #snowContainer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .snowflake {
+      position: absolute;
+      top: -20px;
+      color: white;
+      user-select: none;
+      pointer-events: none;
+      text-shadow: 0 0 5px rgba(120, 150, 180, 0.4);
+      animation: snowfall linear infinite;
+    }
+
+    @keyframes snowfall {
+      0% {
+        transform: translate3d(0, -20px, 0) rotate(0deg);
+        opacity: 0;
+      }
+
+      10% {
+        opacity: 0.9;
+      }
+
+      90% {
+        opacity: 0.9;
+      }
+
+      100% {
+        transform: translate3d(50px, 110vh, 0) rotate(360deg);
+        opacity: 0;
+      }
+    }
+
+    /* サンタクロースの表示レイヤー */
+
+    #santaContainer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    /* サンタクロース */
+
+    .santa {
+      position: absolute;
+      top: 65%;
+      right: -120px;
+      font-size: 75px;
+      white-space: nowrap;
+      animation: santaRun 3s linear forwards;
+      filter: drop-shadow(2px 3px 3px rgba(0, 0, 0, 0.2));
+    }
+
+    /* 右から左へ移動する */
+
+    @keyframes santaRun {
+      0% {
+        transform: translateX(0);
+      }
+
+      100% {
+        transform: translateX(calc(-100vw - 150px));
+      }
+    }
+
+    /* メインカード */
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 22px;
+      background-color: rgba(255, 255, 255, 0.95);
+      border: 2px solid #d8c48a;
+      border-radius: 16px;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    h1 {
+      text-align: center;
+      color: #17613d;
+      margin-top: 0;
+    }
+
+    .decoration {
+      text-align: center;
+      color: #c99b32;
+      font-size: 22px;
+    }
+
+    .description {
+      text-align: center;
+      color: #666666;
+    }
+
+    /* 入力欄とボタン */
+
+    .input-area {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    #todoInput {
+      flex: 1;
+      min-width: 120px;
+      padding: 10px;
+      border: 1px solid #cccccc;
+      border-radius: 6px;
+      font-size: 16px;
+    }
+
+    #priorityInput,
+    #deadlineInput {
+      padding: 10px;
+      border: 1px solid #cccccc;
+      border-radius: 6px;
+      font-size: 14px;
+      background-color: white;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+
+    /* 追加ボタン */
+
+    #addButton {
+      padding: 10px 18px;
+      background-color: #17613d;
+      color: white;
+      font-weight: bold;
+    }
+
+    #addButton:hover {
+      background-color: #0e492d;
+      transform: scale(1.05);
+    }
+
+    #addButton:active {
+      transform: scale(0.94);
+    }
+
+    /* ToDoリスト */
+
+    #todoList {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 4px;
+      border-bottom: 1px solid #eeeeee;
+      overflow: hidden;
+      max-height: 120px;
+      transition:
+        opacity 0.3s ease,
+        transform 0.3s ease,
+        max-height 0.3s ease,
+        padding 0.3s ease,
+        border-color 0.3s ease;
+    }
+
+    /* 追加アニメーション */
+
+    .todo-item.adding {
+      animation: fadeIn 0.4s ease forwards;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(15px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* 削除アニメーション */
+
+    .todo-item.removing {
+      opacity: 0;
+      transform: translateX(30px);
+      max-height: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      border-color: transparent;
+    }
+
+    .todo-item input[type="checkbox"] {
+      accent-color: #17613d;
+      cursor: pointer;
+    }
+
+    .todo-text {
+      flex: 1;
+      overflow-wrap: anywhere;
+    }
+
+    /* 完了したToDo */
+
+    .completed .todo-text {
+      text-decoration: line-through;
+      color: #999999;
+    }
+
+    /* 重要度 */
+
+    .priority {
+      font-size: 12px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    .priority-high {
+      color: #c62828;
+    }
+
+    .priority-medium {
+      color: #17613d;
+    }
+
+    .priority-low {
+      color: #777777;
+    }
+
+    /* 期限表示 */
+
+    .deadline {
+      font-size: 12px;
+      color: #666666;
+      white-space: nowrap;
+    }
+
+    .deadline-today {
+      color: #d17b00;
+      font-weight: bold;
+    }
+
+    .deadline-overdue {
+      color: #c62828;
+      font-weight: bold;
+    }
+
+    /* 削除ボタン */
+
+    .delete-button {
+      padding: 7px 10px;
+      background-color: #f5dada;
+      color: #a32626;
+      font-weight: bold;
+      transition:
+        transform 0.2s ease,
+        background-color 0.2s ease;
+    }
+
+    .delete-button:hover {
+      background-color: #eebebe;
+      transform: scale(1.05);
+    }
+
+    .delete-button:active {
+      transform: scale(0.94);
+    }
+
+    /* 件数表示 */
+
+    #countMessage {
+      text-align: center;
+      margin-top: 20px;
+      color: #17613d;
+      font-weight: bold;
+    }
+
+    #emptyMessage {
+      text-align: center;
+      color: #999999;
+      padding: 15px;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 20px;
+      color: #c99b32;
+      font-weight: bold;
+    }
+
+    /* スマートフォン対応 */
+
+    @media (max-width: 400px) {
+      .container {
+        padding: 15px;
+      }
+
+      .input-area {
+        flex-direction: column;
+      }
+
+      #todoInput,
+      #priorityInput,
+      #deadlineInput,
+      #addButton {
+        width: 100%;
+        box-sizing: border-box;
+      }
+
+      .santa {
+        font-size: 55px;
+      }
+    }
+
+    /* 動きを減らす設定 */
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- =========================
+       HTML：ページの内容
+  ========================= -->
+
+  <!-- 雪を表示する場所 -->
+  <div id="snowContainer" aria-hidden="true"></div>
+
+  <!-- サンタクロースを表示する場所 -->
+  <div id="santaContainer" aria-hidden="true"></div>
+
+  <div class="container">
+
+    <div class="decoration">❄ ★ ❄</div>
+
+    <h1>Christmas ToDo List</h1>
+
+    <p class="description">
+      やることを整理して、素敵なクリスマスを！
+    </p>
+
+    <div class="input-area">
+
+      <input
+        type="text"
+        id="todoInput"
+        placeholder="やることを入力"
+        aria-label="やることを入力"
+      >
+
+      <select id="priorityInput" aria-label="重要度">
+        <option value="高">重要度：高</option>
+        <option value="中" selected>重要度：中</option>
+        <option value="低">重要度：低</option>
+      </select>
+
+      <input
+        type="date"
+        id="deadlineInput"
+        aria-label="期限"
+        title="期限を選択"
+      >
+
+      <button id="addButton">追加</button>
+
+    </div>
+
+    <ul id="todoList"></ul>
+
+    <p id="emptyMessage">まだToDoはありません。</p>
+
+    <p id="countMessage"></p>
+
+    <footer>❄ Merry Christmas! ❄</footer>
+
+  </div>
+
+  <script>
+    /* =========================
+       JavaScript：動作の設定
+    ========================= */
+
+    const todoInput = document.getElementById("todoInput");
+    const priorityInput = document.getElementById("priorityInput");
+    const deadlineInput = document.getElementById("deadlineInput");
+    const addButton = document.getElementById("addButton");
+    const todoList = document.getElementById("todoList");
+    const emptyMessage = document.getElementById("emptyMessage");
+    const countMessage = document.getElementById("countMessage");
+
+    const santaContainer = document.getElementById("santaContainer");
+
+    let todos = [];
+    let nextId = 1;
+    let newTodoId = null;
+
+    // 重要度の順番
+    const priorityOrder = {
+      "高": 1,
+      "中": 2,
+      "低": 3
+    };
+
+    /* -------------------------
+       雪のアニメーション
+    ------------------------- */
+
+    function createSnow() {
+      const snowContainer = document.getElementById("snowContainer");
+
+      const snowCount = 50;
+
+      for (let i = 0; i < snowCount; i++) {
+        const snow = document.createElement("span");
+
+        snow.className = "snowflake";
+        snow.textContent = "❄";
+
+        snow.style.left = Math.random() * 100 + "%";
+
+        const size = Math.random() * 12 + 6;
+        snow.style.fontSize = size + "px";
+
+        const duration = Math.random() * 8 + 7;
+        snow.style.animationDuration = duration + "s";
+
+        snow.style.animationDelay = -Math.random() * duration + "s";
+
+        snow.style.opacity = Math.random() * 0.6 + 0.3;
+
+        snowContainer.appendChild(snow);
+      }
+    }
+
+    createSnow();
+
+    /* -------------------------
+       サンタクロースのアニメーション
+    ------------------------- */
+
+    function showSanta() {
+
+      // サンタクロースの要素を作る
+      const santa = document.createElement("div");
+
+      santa.className = "santa";
+      santa.textContent = "🎅";
+
+      // サンタを画面に追加
+      santaContainer.appendChild(santa);
+
+      // アニメーション終了後に要素を削除
+      santa.addEventListener("animationend", () => {
+        santa.remove();
+      });
+    }
+
+    // 1/20の確率でサンタを登場させる
+    function tryShowSanta() {
+      const randomNumber = Math.floor(Math.random() * 20);
+
+      if (randomNumber === 0) {
+        showSanta();
+      }
+    }
+
+    /* -------------------------
+       ToDoの機能
+    ------------------------- */
+
+    // 今日の日付を取得する
+    function getToday() {
+      const today = new Date();
+
+      const year = today.getFullYear();
+      const month = String(today.getMonth() + 1).padStart(2, "0");
+      const day = String(today.getDate()).padStart(2, "0");
+
+      return year + "-" + month + "-" + day;
+    }
+
+    // 期限の日付が正しい形式か確認する
+    function isValidDeadline(deadline) {
+      if (deadline === "") {
+        return true;
+      }
+
+      if (typeof deadline !== "string") {
+        return false;
+      }
+
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(deadline)) {
+        return false;
+      }
+
+      const date = new Date(deadline + "T00:00:00");
+
+      return !Number.isNaN(date.getTime()) &&
+        date.toISOString().slice(0, 10) === deadline;
+    }
+
+    // 保存されたToDoを読み込む
+    function loadTodos() {
+      try {
+        const savedData = localStorage.getItem("todos");
+
+        if (savedData === null) {
+          return;
+        }
+
+        const data = JSON.parse(savedData);
+
+        if (!Array.isArray(data)) {
+          return;
+        }
+
+        const validData = data
+          .filter(todo =>
+            todo &&
+            Number.isSafeInteger(todo.id) &&
+            todo.id > 0 &&
+            typeof todo.text === "string" &&
+            typeof todo.completed === "boolean" &&
+            ["高", "中", "低"].includes(todo.priority)
+          )
+          .map(todo => ({
+            id: todo.id,
+            text: todo.text,
+            completed: todo.completed,
+            priority: todo.priority,
+            deadline: isValidDeadline(todo.deadline)
+              ? todo.deadline
+              : ""
+          }));
+
+        // IDの重複を確認する
+        const ids = validData.map(todo => todo.id);
+
+        if (new Set(ids).size !== ids.length) {
+          return;
+        }
+
+        todos = validData;
+
+        if (todos.length > 0) {
+          nextId = Math.max(...todos.map(todo => todo.id)) + 1;
+        }
+
+      } catch (error) {
+        console.log("ToDoの読み込みに失敗しました。");
+      }
+    }
+
+    // ToDoを保存する
+    function saveTodos() {
+      try {
+        localStorage.setItem("todos", JSON.stringify(todos));
+      } catch (error) {
+        console.log("ToDoの保存に失敗しました。");
+      }
+    }
+
+    // 重要度の高い順に並べ替える
+    function sortTodos() {
+      todos.sort((a, b) => {
+        return priorityOrder[a.priority] - priorityOrder[b.priority];
+      });
+    }
+
+    // ToDoを画面に表示する
+    function displayTodos() {
+      sortTodos();
+
+      todoList.innerHTML = "";
+
+      let unfinishedCount = 0;
+
+      todos.forEach(todo => {
+
+        if (!todo.completed) {
+          unfinishedCount++;
+        }
+
+        const li = document.createElement("li");
+        li.className = "todo-item";
+
+        // 完了している場合
+        if (todo.completed) {
+          li.classList.add("completed");
+        }
+
+        // 新しく追加されたToDoの場合
+        if (todo.id === newTodoId) {
+          li.classList.add("adding");
+        }
+
+        // チェックボックス
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = todo.completed;
+        checkbox.setAttribute(
+          "aria-label",
+          todo.text + "を完了にする"
+        );
+
+        checkbox.addEventListener("change", () => {
+          const target = todos.find(item => item.id === todo.id);
+
+          if (target) {
+            target.completed = checkbox.checked;
+            saveTodos();
+            displayTodos();
+          }
+        });
+
+        // ToDoの文字
+        const text = document.createElement("span");
+        text.className = "todo-text";
+        text.textContent = todo.text;
+
+        // 重要度
+        const priority = document.createElement("span");
+        priority.className = "priority";
+        priority.textContent = todo.priority;
+
+        if (todo.priority === "高") {
+          priority.classList.add("priority-high");
+        } else if (todo.priority === "中") {
+          priority.classList.add("priority-medium");
+        } else {
+          priority.classList.add("priority-low");
+        }
+
+        // 期限
+        const deadline = document.createElement("span");
+        deadline.className = "deadline";
+
+        if (todo.deadline === "") {
+          deadline.textContent = "期限なし";
+        } else {
+          deadline.textContent = "期限：" + todo.deadline;
+
+          if (!todo.completed) {
+            if (todo.deadline < getToday()) {
+              deadline.classList.add("deadline-overdue");
+              deadline.textContent += "（期限切れ）";
+
+            } else if (todo.deadline === getToday()) {
+              deadline.classList.add("deadline-today");
+              deadline.textContent += "（今日まで）";
+            }
+          }
+        }
+
+        // 削除ボタン
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "delete-button";
+        deleteButton.textContent = "削除";
+        deleteButton.setAttribute(
+          "aria-label",
+          todo.text + "を削除"
+        );
+
+        deleteButton.addEventListener("click", () => {
+
+          // 1/20の確率でサンタクロースを登場させる
+          tryShowSanta();
+
+          // 連続して押せないようにする
+          deleteButton.disabled = true;
+
+          // 削除アニメーションを開始
+          li.classList.add("removing");
+
+          // アニメーション終了後に削除
+          setTimeout(() => {
+            todos = todos.filter(item => item.id !== todo.id);
+
+            saveTodos();
+            displayTodos();
+
+            todoInput.focus();
+          }, 300);
+        });
+
+        li.appendChild(checkbox);
+        li.appendChild(text);
+        li.appendChild(priority);
+        li.appendChild(deadline);
+        li.appendChild(deleteButton);
+
+        todoList.appendChild(li);
+      });
+
+      // ToDoが0件の場合
+      if (todos.length === 0) {
+        emptyMessage.style.display = "block";
+      } else {
+        emptyMessage.style.display = "none";
+      }
+
+      // 件数表示
+      countMessage.textContent =
+        "未完了：" + unfinishedCount +
+        "件 / 全体：" + todos.length + "件";
+
+      newTodoId = null;
+    }
+
+    // ToDoを追加する
+    function addTodo() {
+      const text = todoInput.value.trim();
+      const deadline = deadlineInput.value;
+
+      // 空欄なら追加しない
+      if (text === "") {
+        todoInput.focus();
+        return;
+      }
+
+      const newTodo = {
+        id: nextId,
+        text: text,
+        completed: false,
+        priority: priorityInput.value,
+        deadline: deadline
+      };
+
+      todos.push(newTodo);
+
+      newTodoId = nextId;
+      nextId++;
+
+      saveTodos();
+      displayTodos();
+
+      // 入力欄を空にする
+      todoInput.value = "";
+      deadlineInput.value = "";
+
+      // 入力欄にフォーカスを戻す
+      todoInput.focus();
+    }
+
+    // 追加ボタンを押したとき
+    addButton.addEventListener("click", addTodo);
+
+    // Enterキーを押したとき
+    todoInput.addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        addTodo();
+      }
+    });
+
+    // 最初の読み込み
+    loadTodos();
+    displayTodos();
+
+  </script>
+
+</body>
+</html>
